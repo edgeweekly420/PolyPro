@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PolyPro</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #07090e; --bg2: #0d1017; --bg3: #141923;
+  --border: rgba(255,255,255,0.06); --border2: rgba(255,255,255,0.12);
+  --text: #dde3f0; --muted: #3d4a61; --muted2: #6b7d99;
+  --green: #00e5a0; --green2: rgba(0,229,160,0.08);
+  --yellow: #f5c842; --yellow2: rgba(245,200,66,0.08);
+  --red: #ff4d6a; --red2: rgba(255,77,106,0.08);
+  --blue: #4d9fff; --blue2: rgba(77,159,255,0.08);
+  --purple: #a78bfa;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: 'DM Mono', monospace; font-size: 13px; min-height: 100vh; }
+nav { background: var(--bg2); border-bottom: 1px solid var(--border); padding: 0 24px; display: flex; align-items: center; height: 52px; position: sticky; top: 0; z-index: 100; overflow-x: auto; }
+.nav-logo { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 800; color: var(--green); margin-right: 24px; letter-spacing: -.01em; flex-shrink: 0; }
+.nav-logo span { color: var(--muted2); }
+.nav-tab { height: 52px; padding: 0 14px; display: flex; align-items: center; font-size: 12px; color: var(--muted2); cursor: pointer; border-bottom: 2px solid transparent; transition: all .15s; white-space: nowrap; flex-shrink: 0; }
+.nav-tab.active { color: var(--green); border-bottom-color: var(--green); }
+.live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; margin-left: auto; flex-shrink: 0; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+.page { display: none; max-width: 1000px; margin: 0 auto; padding: 20px 16px 60px; }
+.page.active { display: block; }
+.btn { background: var(--bg3); border: 1px solid var(--border2); border-radius: 6px; color: var(--text); font-family: 'DM Mono', monospace; font-size: 12px; padding: 8px 16px; cursor: pointer; transition: all .15s; }
+.btn.primary { background: var(--green); color: #000; border-color: var(--green); font-weight: 500; }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+select, input[type="text"] { background: var(--bg3); border: 1px solid var(--border2); border-radius: 6px; color: var(--text); font-family: 'DM Mono', monospace; font-size: 12px; padding: 8px 12px; outline: none; }
+.card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; margin-bottom: 12px; }
+.card-title { font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 700; color: var(--muted2); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 12px; }
+.stat-grid { display: grid; gap: 10px; margin-bottom: 16px; }
+.sg4 { grid-template-columns: repeat(4,1fr); }
+.sg3 { grid-template-columns: repeat(3,1fr); }
+.sg2 { grid-template-columns: repeat(2,1fr); }
+.stat { background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
+.stat-label { font-size: 10px; color: var(--muted2); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 5px; }
+.stat-val { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; }
+.green { color: var(--green); } .red { color: var(--red); } .yellow { color: var(--yellow); } .blue { color: var(--blue); } .purple { color: var(--purple); }
+.tbl-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+thead th { text-align: left; font-size: 10px; color: var(--muted2); text-transform: uppercase; letter-spacing: .08em; padding: 8px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; font-weight: 400; background: var(--bg2); }
+tbody tr { border-bottom: 1px solid var(--border); cursor: pointer; transition: background .1s; }
+tbody tr:hover { background: var(--bg3); }
+td { padding: 10px 12px; vertical-align: middle; }
+.trunc { max-width: 260px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.badge { font-size: 10px; border-radius: 4px; padding: 2px 7px; white-space: nowrap; }
+.badge-buy { background: var(--green2); color: var(--green); }
+.badge-sell { background: var(--red2); color: var(--red); }
+.badge-arb { background: var(--green2); color: var(--green); }
+.badge-watch { background: var(--yellow2); color: var(--yellow); }
+.badge-fair { background: var(--bg3); color: var(--muted2); }
+.sum-cell { font-size: 11px; font-weight: 500; border-radius: 4px; padding: 2px 7px; display: inline-block; }
+.sum-arb { background: var(--green2); color: var(--green); }
+.sum-fair { background: var(--yellow2); color: var(--yellow); }
+.sum-over { background: var(--red2); color: var(--red); }
+.controls { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; align-items: center; }
+.status { text-align: center; padding: 50px 20px; color: var(--muted2); font-size: 12px; }
+.spinner { width: 28px; height: 28px; border: 2px solid var(--border2); border-top-color: var(--green); border-radius: 50%; animation: spin .8s linear infinite; margin: 0 auto 14px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.hint { border-left: 2px solid var(--blue); border-radius: 0 6px 6px 0; padding: 10px 14px; font-size: 12px; color: var(--muted2); line-height: 1.6; margin: 8px 0; background: var(--blue2); }
+.hint.g { background: var(--green2); border-color: var(--green); }
+.hint.y { background: var(--yellow2); border-color: var(--yellow); }
+.hint strong { color: var(--blue); }
+.hint.g strong { color: var(--green); }
+.hint.y strong { color: var(--yellow); }
+.mkt-group { background: var(--bg3); border-radius: 8px; padding: 12px 14px; margin-bottom: 8px; cursor: pointer; border: 1px solid var(--border); }
+.mkt-group-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.mkt-group-title { font-size: 12px; color: var(--text); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mkt-group-body { display: none; margin-top: 10px; border-top: 1px solid var(--border); padding-top: 10px; }
+.mkt-group-body.open { display: block; }
+.tabs { display: flex; gap: 4px; margin-bottom: 12px; flex-wrap: wrap; }
+.tab { background: transparent; border: 1px solid var(--border); border-radius: 5px; color: var(--muted2); font-family: 'DM Mono', monospace; font-size: 11px; padding: 5px 12px; cursor: pointer; transition: all .15s; }
+.tab.active { background: var(--bg3); border-color: var(--border2); color: var(--text); }
+.row-detail { display: none; background: var(--bg3); padding: 12px 16px; border-bottom: 1px solid var(--border); }
+.wallet-row { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+.wallet-row input { flex: 1; min-width: 200px; font-size: 11px; }
+@media (max-width: 600px) { .sg4 { grid-template-columns: 1fr 1fr; } .sg3 { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">POLY<span>PRO</span></div>
+  <div class="nav-tab active" onclick="showPage('scanner',this)">⟳ Arb Scanner</div>
+  <div class="nav-tab" onclick="showPage('trades',this)">📊 My Trades</div>
+  <div class="nav-tab" onclick="showPage('scalp',this)">⚡ Scalp Finder</div>
+  <div class="live-dot"></div>
+</nav>
+
+<div class="page active" id="page-scanner">
+  <div class="controls" style="margin-top:4px">
+    <button class="btn primary" onclick="runScan()" id="scan-btn">⟳ Scan live markets</button>
+    <select id="scan-limit"><option value="50">50</option><option value="100" selected>100</option><option value="200">200</option></select>
+    <select id="scan-sort" onchange="renderScanner()"><option value="profit">Best profit</option><option value="sum">Lowest sum</option><option value="volume">Top volume</option></select>
+    <span id="scan-time" style="font-size:11px;color:var(--muted2);margin-left:auto"></span>
+  </div>
+  <div class="stat-grid sg4">
+    <div class="stat"><div class="stat-label">Scanned</div><div class="stat-val blue" id="ss-total">—</div></div>
+    <div class="stat"><div class="stat-label">Arb found</div><div class="stat-val green" id="ss-arb">—</div></div>
+    <div class="stat"><div class="stat-label">Best profit</div><div class="stat-val green" id="ss-best">—</div></div>
+    <div class="stat"><div class="stat-label">Avg sum</div><div class="stat-val yellow" id="ss-avg">—</div></div>
+  </div>
+  <div class="tabs">
+    <button class="tab active" onclick="setScanTab('all',this)">All</button>
+    <button class="tab" onclick="setScanTab('arb',this)">🟢 Arb</button>
+    <button class="tab" onclick="setScanTab('watch',this)">🟡 Watch</button>
+    <button class="tab" onclick="setScanTab('over',this)">🔴 Over</button>
+  </div>
+  <div id="scanner-content">
+    <div class="status">Hit <strong style="color:var(--text)">Scan live markets</strong> to fetch real Polymarket data</div>
+  </div>
+</div>
+
+<div class="page" id="page-trades">
+  <div class="card">
+    <div class="card-title">Your wallet</div>
+    <div class="wallet-row">
+      <input type="text" id="wallet-input" placeholder="0x..." value="0x7673F7418760D87C0677f3b43414eaFa23AF9FC8">
+      <button class="btn primary" onclick="loadTrades()" id="trades-btn">Load trades</button>
+      <select id="trades-limit"><option value="50">50</option><option value="100" selected>100</option><option value="500">500</option></select>
+    </div>
+    <div style="font-size:11px;color:var(--muted2)">Pre-filled with your wallet. All data is public on-chain.</div>
+  </div>
+  <div class="stat-grid sg4" id="trade-stats" style="display:none">
+    <div class="stat"><div class="stat-label">Total trades</div><div class="stat-val blue" id="ts-count">—</div></div>
+    <div class="stat"><div class="stat-label">Total bought</div><div class="stat-val yellow" id="ts-bought">—</div></div>
+    <div class="stat"><div class="stat-label">Total sold</div><div class="stat-val purple" id="ts-sold">—</div></div>
+    <div class="stat"><div class="stat-label">Est. P&L</div><div class="stat-val" id="ts-pnl">—</div></div>
+  </div>
+  <div class="stat-grid sg2" id="trade-extra" style="display:none">
+    <div class="stat"><div class="stat-label">Markets traded</div><div class="stat-val blue" id="ts-mkts">—</div></div>
+    <div class="stat"><div class="stat-label">⚡ Scalp patterns</div><div class="stat-val green" id="ts-scalps">—</div></div>
+  </div>
+  <div id="trades-content">
+    <div class="status">Hit <strong style="color:var(--text)">Load trades</strong> to see your history</div>
+  </div>
+</div>
+
+<div class="page" id="page-scalp">
+  <div class="hint g" style="margin-bottom:16px">
+    <strong>Your Danish election strategy:</strong> Buy low → sell high → repeat as price oscillates. This tab finds those markets.
+  </div>
+  <div class="card">
+    <div class="card-title">Scalp scanner</div>
+    <div class="controls">
+      <button class="btn primary" onclick="runScalpScan()" id="scalp-btn">⚡ Find scalp targets</button>
+      <select id="scalp-days"><option value="3">3 days</option><option value="7" selected>7 days</option><option value="14">14 days</option></select>
+      <select id="scalp-vol"><option value="1000">$1K+ vol</option><option value="5000" selected>$5K+ vol</option><option value="10000">$10K+ vol</option></select>
+    </div>
+  </div>
+  <div class="stat-grid sg3">
+    <div class="stat"><div class="stat-label">Candidates</div><div class="stat-val blue" id="sc-count">—</div></div>
+    <div class="stat"><div class="stat-label">Best spread</div><div class="stat-val green" id="sc-best">—</div></div>
+    <div class="stat"><div class="stat-label">Avg days left</div><div class="stat-val yellow" id="sc-days">—</div></div>
+  </div>
+  <div id="scalp-content">
+    <div class="status">Hit <strong style="color:var(--text)">Find scalp targets</strong></div>
+  </div>
+</div>
+
+<script>
+let scanMarkets = [], scanTab = 'all', tradeData = [];
+
+const PROXIES = [
+  url => url,
+  url => `https://corsproxy.io/?${encodeURIComponent(url)}`,
+  url => `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
+];
+
+async function fetchWithFallback(url) {
+  let lastErr;
+  for (let i = 0; i < PROXIES.length; i++) {
+    try {
+      const res = await fetch(PROXIES[i](url));
+      if (res.ok) return res;
+      lastErr = new Error('HTTP ' + res.status);
+    } catch(e) { lastErr = e; }
+  }
+  throw lastErr;
+}
+
+function showPage(id, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  el.classList.add('active');
+}
+
+function fmt$(n) {
+  if (n >= 1e6) return '$' + (n/1e6).toFixed(1) + 'M';
+  if (n >= 1000) return '$' + (n/1000).toFixed(1) + 'K';
+  return '$' + n.toFixed(0);
+}
+
+function processMarkets(raw) {
+  return raw.map(m => {
+    let yes = null, no = null;
+    try { const p = JSON.parse(m.outcomePrices || '[]'); if (p.length >= 2) { yes = +p[0]; no = +p[1]; } } catch(e) {}
+    if (yes === null && m.bestBid && m.bestAsk) { yes = (+m.bestBid + +m.bestAsk) / 2; no = 1 - yes; }
+    const sum = (yes !== null && no !== null) ? +(yes + no).toFixed(4) : null;
+    const profit = sum !== null && sum < 1 ? +((1 - sum) * 100).toFixed(2) : 0;
+    const cat = sum === null ? 'unknown' : sum < 0.99 ? 'arb' : sum <= 1.01 ? 'watch' : 'over';
+    const dl = m.endDate ? Math.ceil((new Date(m.endDate) - new Date()) / 86400000) : null;
+    return { id: m.id, question: m.question || '—', slug: m.slug || '', yes, no, sum, profit, cat, vol24h: +(m.volume24hr || m.volume || 0), liq: +(m.liquidity || 0), endDate: m.endDate || null, daysLeft: dl };
+  }).filter(m => m.sum !== null && m.yes > 0 && m.yes < 1);
+}
+
+async function runScan() {
+  const btn = document.getElementById('scan-btn');
+  const limit = document.getElementById('scan-limit').value;
+  btn.disabled = true; btn.textContent = '⟳ Scanning...';
+  document.getElementById('scanner-content').innerHTML = '<div class="status"><div class="spinner"></div>Fetching from Polymarket...</div>';
+  try {
+    const res = await fetchWithFallback(`https://gamma-api.polymarket.com/markets?active=true&limit=${limit}&order=volume24hr&ascending=false`);
+    scanMarkets = processMarkets(await res.json());
+    const arbs = scanMarkets.filter(m => m.cat === 'arb');
+    const avg = scanMarkets.length ? (scanMarkets.reduce((s, m) => s + m.sum, 0) / scanMarkets.length).toFixed(4) : '—';
+    document.getElementById('ss-total').textContent = scanMarkets.length;
+    document.getElementById('ss-arb').textContent = arbs.length;
+    document.getElementById('ss-best').textContent = arbs.length ? Math.max(...arbs.map(m => m.profit)).toFixed(2) + '%' : '0%';
+    document.getElementById('ss-avg').textContent = avg;
+    document.getElementById('scan-time').textContent = new Date().toLocaleTimeString();
+    renderScanner();
+  } catch(e) {
+    document.getElementById('scanner-content').innerHTML = `<div class="status"><span style="color:var(--red)">Error: ${e.message}</span></div>`;
+  }
+  btn.disabled = false; btn.textContent = '⟳ Scan live markets';
+}
+
+function setScanTab(t, el) {
+  scanTab = t;
+  document.querySelectorAll('#page-scanner .tab').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  renderScanner();
+}
+
+function renderScanner() {
+  const sort = document.getElementById('scan-sort').value;
+  let list = scanMarkets.filter(m => scanTab === 'all' || m.cat === scanTab);
+  list.sort((a, b) => sort === 'profit' ? b.profit - a.profit : sort === 'sum' ? a.sum - b.sum : b.vol24h - a.vol24h);
+  if (!list.length) { document.getElementById('scanner-content').innerHTML = '<div class="status">Nothing in this category.</div>'; return; }
+  const rows = list.map((m, i) => {
+    const sc = m.cat === 'arb' ? 'sum-arb' : m.cat === 'watch' ? 'sum-fair' : 'sum-over';
+    const badge = m.cat === 'arb' ? '<span class="badge badge-arb">ARB</span>' : m.cat === 'watch' ? '<span class="badge badge-watch">WATCH</span>' : '<span class="badge badge-fair">OK</span>';
+    const pft = m.profit > 0 ? `<span class="green">+${m.profit}%</span>` : '<span style="color:var(--muted2)">—</span>';
+    const exp = m.daysLeft !== null ? (m.daysLeft < 0 ? 'exp' : m.daysLeft < 7 ? m.daysLeft + 'd' : Math.floor(m.daysLeft/7) + 'w') : '—';
+    return `<tr onclick="togRow('sr${i}')">
+      <td><div class="trunc">${m.question}</div><div style="font-size:10px;color:var(--muted2)">${fmt$(m.vol24h)} · ${exp}</div></td>
+      <td class="green">${m.yes.toFixed(3)}</td><td class="blue">${m.no.toFixed(3)}</td>
+      <td><span class="sum-cell ${sc}">${m.sum.toFixed(4)}</span></td>
+      <td>${pft}</td><td>${badge}</td>
+    </tr>
+    <tr><td colspan="6" style="padding:0"><div class="row-detail" id="sr${i}">
+      <div class="stat-grid sg2" style="margin-bottom:8px">
+        <div class="stat"><div class="stat-label">Liquidity</div><div class="stat-val" style="font-size:16px">${fmt$(m.liq)}</div></div>
+        <div class="stat"><div class="stat-label">Arb profit</div><div class="stat-val green" style="font-size:16px">${m.profit > 0 ? '+' + m.profit + '%' : '—'}</div></div>
+      </div>
+      ${m.cat === 'arb' ? `<div class="hint g">On $100: YES $${(100*m.yes).toFixed(0)} + NO $${(100*m.no).toFixed(0)} = costs $${(100*m.sum).toFixed(0)} → guaranteed $100 → profit $${(100*(1-m.sum)).toFixed(0)}</div>` : ''}
+      <a href="https://polymarket.com/event/${m.slug}" target="_blank" style="color:var(--blue);font-size:11px;text-decoration:none;display:block;margin-top:8px">→ Open on Polymarket ↗</a>
+    </div></td></tr>`;
+  }).join('');
+  document.getElementById('scanner-content').innerHTML = `<div class="tbl-wrap"><table>
+    <thead><tr><th>Market</th><th>YES</th><th>NO</th><th>Sum</th><th>Profit</th><th>Signal</th></tr></thead>
+    <tbody>${rows}</tbody></table></div>`;
+}
+
+async function loadTrades() {
+  const wallet = document.getElementById('wallet-input').value.trim();
+  const limit = document.getElementById('trades-limit').value;
+  const btn = document.getElementById('trades-btn');
+  if (!wallet) { alert('Enter a wallet address'); return; }
+  btn.disabled = true; btn.textContent = 'Loading...';
+  document.getElementById('trades-content').innerHTML = '<div class="status"><div class="spinner"></div>Fetching trade history...</div>';
+  document.getElementById('trade-stats').style.display = 'none';
+  document.getElementById('trade-extra').style.display = 'none';
+  try {
+    const res = await fetchWithFallback(`https://data-api.polymarket.com/activity?user=${wallet}&type=TRADE&limit=${limit}&sortBy=TIMESTAMP&sortDirection=DESC`);
+    tradeData = await res.json();
+    if (!Array.isArray(tradeData) || !tradeData.length) {
+      document.getElementById('trades-content').innerHTML = '<div class="status">No trades found.</div>';
+      btn.disabled = false; btn.textContent = 'Load trades'; return;
+    }
+    renderTrades();
+  } catch(e) {
+    document.getElementById('trades-content').innerHTML = `<div class="status"><span style="color:var(--red)">Error: ${e.message}</span></div>`;
+  }
+  btn.disabled = false; btn.textContent = 'Load trades';
+}
+
+function renderTrades() {
+  const t = tradeData;
+  const buys = t.filter(x => x.side === 'BUY'), sells = t.filter(x => x.side === 'SELL');
+  const bought = buys.reduce((s, x) => s + (x.usdcSize || 0), 0);
+  const sold = sells.reduce((s, x) => s + (x.usdcSize || 0), 0);
+  const pnl = sold - bought;
+  const mkts = new Set(t.map(x => x.conditionId)).size;
+  const byMkt = {};
+  t.forEach(x => {
+    const k = x.conditionId;
+    if (!byMkt[k]) byMkt[k] = { title: x.title || x.name || 'Unknown', slug: x.eventSlug || x.slug || '', trades: [], bought: 0, sold: 0 };
+    byMkt[k].trades.push(x);
+    if (x.side === 'BUY') byMkt[k].bought += (x.usdcSize || 0);
+    else byMkt[k].sold += (x.usdcSize || 0);
+  });
+  const sorted = Object.values(byMkt).sort((a, b) => b.trades.length - a.trades.length);
+  const scalpers = sorted.filter(m => m.trades.length >= 4);
+  document.getElementById('ts-count').textContent = t.length;
+  document.getElementById('ts-bought').textContent = fmt$(bought);
+  document.getElementById('ts-sold').textContent = fmt$(sold);
+  const pel = document.getElementById('ts-pnl');
+  pel.textContent = (pnl >= 0 ? '+' : '') + fmt$(pnl);
+  pel.className = 'stat-val ' + (pnl >= 0 ? 'green' : 'red');
+  document.getElementById('ts-mkts').textContent = mkts;
+  document.getElementById('ts-scalps').textContent = scalpers.length;
+  document.getElementById('trade-stats').style.display = 'grid';
+  document.getElementById('trade-extra').style.display = 'grid';
+  const groups = sorted.map((mk, i) => {
+    const mp = mk.sold - mk.bought;
+    const pstr = (mp >= 0 ? '<span class="green">+' : '<span class="red">') + fmt$(mp) + '</span>';
+    const pb = mp >= 0 ? '<span class="badge badge-arb">+P</span>' : '<span class="badge" style="background:var(--red2);color:var(--red)">-L</span>';
+    const trRows = mk.trades.map(x => {
+      const dt = new Date(x.timestamp * 1000).toLocaleDateString('en-GB', {day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+      return `<tr><td style="font-size:10px;color:var(--muted2)">${dt}</td>
+        <td><span class="badge ${x.side==='BUY'?'badge-buy':'badge-sell'}">${x.side}</span></td>
+        <td style="color:var(--muted2)">${x.outcome||'—'}</td>
+        <td class="${x.side==='BUY'?'yellow':'purple'}">${(x.price||0).toFixed(3)}</td>
+        <td class="${x.side==='BUY'?'red':'green'}">${x.side==='BUY'?'-':'+'}${fmt$(x.usdcSize||0)}</td></tr>`;
+    }).join('');
+    return `<div class="mkt-group" onclick="togMkt('mg${i}')">
+      <div class="mkt-group-head">
+        <div class="mkt-group-title">${mk.title}</div>
+        <span style="font-size:11px;color:var(--muted2)">${mk.trades.length} trades</span>
+        <span style="font-size:11px">${pstr}</span>${pb}
+        ${mk.trades.length >= 4 ? '<span style="color:var(--green)">⚡</span>' : ''}
+      </div>
+      <div class="mkt-group-body" id="mg${i}">
+        <div class="hint g" style="margin-bottom:8px;font-size:11px">
+          Bought: ${fmt$(mk.bought)} · Sold: ${fmt$(mk.sold)} · Net: ${mp>=0?'+':''}${fmt$(mp)}
+          ${mk.trades.length >= 4 ? ' · <strong>⚡ Scalping pattern!</strong>' : ''}
+        </div>
+        <div class="tbl-wrap"><table>
+          <thead><tr><th>Time</th><th>Side</th><th>Outcome</th><th>Price</th><th>USDC</th></tr></thead>
+          <tbody>${trRows}</tbody>
+        </table></div>
+        ${mk.slug ? `<a href="https://polymarket.com/event/${mk.slug}" target="_blank" style="color:var(--blue);font-size:11px;text-decoration:none;display:block;margin-top:8px">→ Open market ↗</a>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+  document.getElementById('trades-content').innerHTML = `
+    ${scalpers.length ? `<div class="hint g" style="margin-bottom:12px"><strong>⚡ ${scalpers.length} scalping pattern(s) detected</strong> — marked with ⚡ below</div>` : ''}
+    <div style="font-size:11px;color:var(--muted2);margin-bottom:10px">${t.length} trades · ${mkts} markets · sorted by trade count</div>
+    ${groups}`;
+}
+
+async function runScalpScan() {
+  const btn = document.getElementById('scalp-btn');
+  const days = +document.getElementById('scalp-days').value;
+  const minVol = +document.getElementById('scalp-vol').value;
+  btn.disabled = true; btn.textContent = '⚡ Scanning...';
+  document.getElementById('scalp-content').innerHTML = '<div class="status"><div class="spinner"></div>Finding volatile near-term markets...</div>';
+  try {
+    const res = await fetchWithFallback('https://gamma-api.polymarket.com/markets?active=true&limit=200&order=volume24hr&ascending=false');
+    const all = processMarkets(await res.json());
+    const now = new Date(), cutoff = new Date(now.getTime() + days * 86400000);
+    const candidates = all.filter(m => {
+      if (!m.endDate) return false;
+      const e = new Date(m.endDate);
+      if (e < now || e > cutoff) return false;
+      if (m.vol24h < minVol) return false;
+      if (m.yes < 0.08 || m.yes > 0.92) return false;
+      return true;
+    }).sort((a, b) => {
+      const sA = a.vol24h * (1 - Math.abs(a.yes - 0.5) * 2);
+      const sB = b.vol24h * (1 - Math.abs(b.yes - 0.5) * 2);
+      return sB - sA;
+    });
+    document.getElementById('sc-count').textContent = candidates.length;
+    document.getElementById('sc-best').textContent = candidates.length ? (Math.min(...candidates.map(m => m.yes))*100).toFixed(0) + '¢–' + (Math.max(...candidates.map(m => m.yes))*100).toFixed(0) + '¢' : '—';
+    document.getElementById('sc-days').textContent = candidates.length ? (candidates.reduce((s, m) => s + m.daysLeft, 0) / candidates.length).toFixed(1) : '—';
+    if (!candidates.length) {
+      document.getElementById('scalp-content').innerHTML = '<div class="status">No targets found. Try wider filters.</div>';
+      btn.disabled = false; btn.textContent = '⚡ Find scalp targets'; return;
+    }
+    const rows = candidates.map((m, i) => {
+      const spd = Math.abs(m.yes - 0.5);
+      const vol = spd < 0.1 ? '🔥 Coin flip' : spd < 0.2 ? '⚡ Volatile' : '〰 Moderate';
+      const exp = m.daysLeft === 0 ? 'today' : m.daysLeft === 1 ? 'tomorrow' : m.daysLeft + 'd';
+      const buyT = (m.yes * 0.85 * 100).toFixed(0), sellT = (m.yes * 1.15 * 100).toFixed(0);
+      return `<tr onclick="togRow('sc${i}')">
+        <td><div class="trunc">${m.question}</div><div style="font-size:10px;color:var(--muted2)">${fmt$(m.vol24h)} · ${exp}</div></td>
+        <td class="green">${(m.yes*100).toFixed(1)}¢</td>
+        <td style="color:var(--muted2)">${exp}</td><td>${vol}</td>
+      </tr>
+      <tr><td colspan="4" style="padding:0"><div class="row-detail" id="sc${i}">
+        <div class="stat-grid sg2" style="margin-bottom:8px">
+          <div class="stat"><div class="stat-label">Buy target</div><div class="stat-val yellow">${buyT}¢</div></div>
+          <div class="stat"><div class="stat-label">Sell target</div><div class="stat-val purple">${sellT}¢</div></div>
+        </div>
+        <div class="hint g" style="font-size:11px">Buy ~${buyT}¢ → sell ~${sellT}¢ → repeat on bounces. Exit before resolution.</div>
+        <a href="https://polymarket.com/event/${m.slug}" target="_blank" style="color:var(--blue);font-size:11px;text-decoration:none;display:block;margin-top:8px">→ Open on Polymarket ↗</a>
+      </div></td></tr>`;
+    }).join('');
+    document.getElementById('scalp-content').innerHTML = `
+      <div class="hint y" style="margin-bottom:12px"><strong>How to use:</strong> YES between 20¢–80¢ = oscillation room. Buy dips, sell rips, exit before resolution.</div>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Market</th><th>YES</th><th>Expires</th><th>Volatility</th></tr></thead>
+        <tbody>${rows}</tbody></table></div>`;
+  } catch(e) {
+    document.getElementById('scalp-content').innerHTML = `<div class="status"><span style="color:var(--red)">Error: ${e.message}</span></div>`;
+  }
+  btn.disabled = false; btn.textContent = '⚡ Find scalp targets';
+}
+
+function togRow(id) { const el = document.getElementById(id); el.style.display = el.style.display === 'block' ? 'none' : 'block'; }
+function togMkt(id) { document.getElementById(id).classList.toggle('open'); }
+</script>
+</body>
+</html>
+```
+
+**After pasting and committing:**
+
+1. Go to your repo **Settings**
+2. Scroll down to **Pages**
+3. Under **Source** select **main** branch → **/ (root)**
+4. Hit **Save**
+5. Wait 2 minutes then visit:
+```
+https://YOUR-USERNAME.github.io/polypro
